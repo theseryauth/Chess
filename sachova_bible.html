@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Šachová Bible</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,300;1,8..60,400&display=swap');
+
+:root {
+  --cream: #FAF6F0;
+  --cream-dark: #F0E8DA;
+  --cream-deeper: #E8DDCA;
+  --paper: #FFFCF7;
+  --gold: #B8965A;
+  --gold-light: #D4B97A;
+  --gold-dark: #8B7340;
+  --gold-muted: #C5AA72;
+  --ink: #2C2418;
+  --ink-light: #5A4E3C;
+  --ink-muted: #8A7E6C;
+  --ink-faint: #B5AC9C;
+  --accent: #7A4419;
+  --accent-light: #A65D2A;
+  --border: #DDD4C4;
+  --shadow: rgba(44, 36, 24, 0.06);
+  --shadow-strong: rgba(44, 36, 24, 0.12);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  font-size: 17px;
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  background: var(--cream);
+  color: var(--ink);
+  line-height: 1.72;
+  padding: 0;
+  padding-bottom: env(safe-area-inset-bottom, 20px);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === NAVIGATION === */
+.nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(250, 246, 240, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--gold-dark);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.nav-icon {
+  font-size: 1.1rem;
+  color: var(--gold);
+}
+
+.toc-toggle {
+  background: none;
+  border: none;
+  color: var(--gold-dark);
+  font-size: 0.82rem;
+  font-family: 'Source Serif 4', serif;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: background 0.2s;
+}
+.toc-toggle:active { background: var(--cream-dark); }
+
+/* === TOC DRAWER === */
+.toc-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(44, 36, 24, 0.4);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.toc-overlay.open { opacity: 1; pointer-events: all; }
+
+.toc-drawer {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: min(320px, 85vw);
+  background: var(--paper);
+  z-index: 201;
+  transform: translateX(-100%);
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0;
+}
+.toc-drawer.open { transform: translateX(0); }
+
+.toc-header {
+  padding: 24px 24px 16px;
+  padding-top: calc(24px + env(safe-area-inset-top, 0px));
+  border-bottom: 1px solid var(--border);
+}
+.toc-header h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.toc-header p {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-top: 4px;
+}
+
+.toc-list { padding: 16px 0; }
+.toc-list a {
+  display: block;
+  padding: 10px 24px;
+  text-decoration: none;
+  color: var(--ink-light);
+  font-size: 0.88rem;
+  font-weight: 400;
+  transition: all 0.15s;
+  border-left: 3px solid transparent;
+}
+.toc-list a:active {
+  background: var(--cream-dark);
+  border-left-color: var(--gold);
+}
+.toc-list a.chapter {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 0.92rem;
+  padding-top: 14px;
+}
+.toc-list a.sub { padding-left: 40px; font-size: 0.83rem; }
+
+/* === COVER === */
+.cover {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px 32px;
+  background: linear-gradient(170deg, var(--paper) 0%, var(--cream-dark) 100%);
+  position: relative;
+  overflow: hidden;
+}
+.cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, rgba(184, 150, 90, 0.08), transparent 70%);
+}
+.cover-pieces {
+  font-size: 2.2rem;
+  letter-spacing: 0.4em;
+  color: var(--gold);
+  margin-bottom: 32px;
+  position: relative;
+}
+.cover h1 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  position: relative;
+}
+.cover-line {
+  width: 60px;
+  height: 2px;
+  background: var(--gold);
+  margin: 24px auto;
+}
+.cover-subtitle {
+  font-size: 1rem;
+  color: var(--ink-muted);
+  font-weight: 300;
+  line-height: 1.6;
+  max-width: 300px;
+  position: relative;
+}
+.cover-masters {
+  margin-top: 40px;
+  font-size: 0.78rem;
+  color: var(--gold-dark);
+  letter-spacing: 0.06em;
+  font-weight: 500;
+  line-height: 1.8;
+  position: relative;
+}
+
+/* === CONTENT === */
+.content {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* === CHAPTER === */
+.chapter {
+  padding-top: 48px;
+  padding-bottom: 32px;
+}
+.chapter-number {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.chapter-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+.chapter-subtitle {
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  font-style: italic;
+  margin-bottom: 24px;
+}
+.chapter-divider {
+  width: 40px;
+  height: 2px;
+  background: var(--gold-light);
+  margin-bottom: 28px;
+}
+
+/* === HEADINGS === */
+h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.18rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 32px 0 12px;
+  line-height: 1.3;
+}
+h4 {
+  font-family: 'Source Serif 4', serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 24px 0 8px;
+}
+
+/* === TEXT === */
+p {
+  margin-bottom: 16px;
+  font-weight: 400;
+  color: var(--ink-light);
+}
+strong { color: var(--ink); font-weight: 600; }
+
+/* === QUOTES === */
+.quote {
+  margin: 28px 0;
+  padding: 20px 20px 20px 22px;
+  border-left: 3px solid var(--gold);
+  background: linear-gradient(135deg, rgba(184, 150, 90, 0.04), transparent);
+  border-radius: 0 8px 8px 0;
+}
+.quote-text {
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--ink-light);
+  line-height: 1.65;
+  margin-bottom: 8px;
+}
+.quote-author {
+  font-size: 0.82rem;
+  color: var(--gold-dark);
+  font-weight: 500;
+  font-style: normal;
+}
+
+/* === TIP BOX === */
+.tip {
+  margin: 24px 0;
+  padding: 20px;
+  background: var(--cream-dark);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.tip-header {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--gold-dark);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tip-body {
+  font-size: 0.92rem;
+  color: var(--ink-light);
+  line-height: 1.65;
+}
+
+/* === TABLE === */
+.table-wrap {
+  margin: 20px -20px;
+  padding: 0 20px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  min-width: 480px;
+}
+thead th {
+  background: var(--cream-dark);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  color: var(--gold-dark);
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  border-bottom: 2px solid var(--gold-light);
+  white-space: nowrap;
+}
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink-light);
+  vertical-align: top;
+  line-height: 1.5;
+}
+tbody tr:last-child td { border-bottom: none; }
+
+/* === LISTS === */
+.list { margin: 12px 0 20px; padding-left: 0; list-style: none; }
+.list li {
+  position: relative;
+  padding: 6px 0 6px 24px;
+  color: var(--ink-light);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.list li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 14px;
+  width: 6px;
+  height: 6px;
+  background: var(--gold);
+  border-radius: 50%;
+}
+.list.numbered { counter-reset: item; }
+.list.numbered li::before {
+  content: counter(item);
+  counter-increment: item;
+  background: var(--gold);
+  color: var(--paper);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  top: 9px;
+  left: 0;
+}
+.list.numbered li { padding-left: 32px; }
+.list li strong { color: var(--ink); }
+
+/* === SECTION DIVIDER === */
+.section-divider {
+  text-align: center;
+  padding: 40px 0;
+  color: var(--gold-light);
+  font-size: 1.1rem;
+  letter-spacing: 0.5em;
+}
+
+/* === FOOTER === */
+.footer {
+  text-align: center;
+  padding: 60px 20px 40px;
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+}
+.footer-pieces {
+  font-size: 1.6rem;
+  letter-spacing: 0.3em;
+  color: var(--gold-light);
+  margin-bottom: 16px;
+}
+.footer-cta {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--gold-dark);
+  margin-bottom: 24px;
+}
+
+/* === BACK TO TOP === */
+.back-top {
+  position: fixed;
+  bottom: 24px;
+  right: 20px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  width: 44px;
+  height: 44px;
+  background: var(--gold);
+  color: var(--paper);
+  border: none;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  cursor: pointer;
+  box-shadow: 0 4px 16px var(--shadow-strong);
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all 0.3s ease;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.back-top.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.back-top:active { transform: scale(0.92); }
+
+/* === PROGRESS BAR === */
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-light));
+  z-index: 300;
+  width: 0%;
+  transition: width 0.1s linear;
+}
+
+/* === ANIMATIONS === */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-in {
+  opacity: 0;
+  animation: fadeUp 0.6s ease forwards;
+}
+.fade-in:nth-child(1) { animation-delay: 0.1s; }
+.fade-in:nth-child(2) { animation-delay: 0.2s; }
+.fade-in:nth-child(3) { animation-delay: 0.3s; }
+.fade-in:nth-child(4) { animation-delay: 0.4s; }
+.fade-in:nth-child(5) { animation-delay: 0.5s; }
+
+/* === RESPONSIVE === */
+@media (max-width: 380px) {
+  html { font-size: 16px; }
+  .cover h1 { font-size: 2.2rem; }
+  .chapter-title { font-size: 1.45rem; }
+}
+@media (min-width: 768px) {
+  html { font-size: 18px; }
+  .content { padding: 0 32px; }
+  .table-wrap { margin: 20px 0; padding: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- NAV BAR -->
+<nav class="nav-bar">
+  <button class="toc-toggle" id="tocBtn" onclick="toggleTOC()">☰ Obsah</button>
+  <span class="nav-title">♚ Šachová Bible</span>
+  <span class="nav-icon">♛</span>
+</nav>
+
+<!-- TOC DRAWER -->
+<div class="toc-overlay" id="tocOverlay" onclick="toggleTOC()"></div>
+<div class="toc-drawer" id="tocDrawer">
+  <div class="toc-header">
+    <h2>Obsah</h2>
+    <p>10 kapitol · Kompletní průvodce</p>
+  </div>
+  <div class="toc-list">
+    <a href="#predmluva" class="chapter" onclick="toggleTOC()">Předmluva</a>
+    <a href="#kap1" class="chapter" onclick="toggleTOC()">1. Základy</a>
+    <a href="#kap1-1" class="sub" onclick="toggleTOC()">Hodnota figur</a>
+    <a href="#kap1-2" class="sub" onclick="toggleTOC()">Kontrola centra</a>
+    <a href="#kap1-3" class="sub" onclick="toggleTOC()">Vývoj figur</a>
+    <a href="#kap1-4" class="sub" onclick="toggleTOC()">Bezpečnost krále</a>
+    <a href="#kap2" class="chapter" onclick="toggleTOC()">2. Zahájení</a>
+    <a href="#kap2-1" class="sub" onclick="toggleTOC()">Výběr repertoáru</a>
+    <a href="#kap2-2" class="sub" onclick="toggleTOC()">Principy zahájení</a>
+    <a href="#kap2-3" class="sub" onclick="toggleTOC()">Pasti a triky</a>
+    <a href="#kap3" class="chapter" onclick="toggleTOC()">3. Taktika</a>
+    <a href="#kap3-1" class="sub" onclick="toggleTOC()">Taktické motivy</a>
+    <a href="#kap3-2" class="sub" onclick="toggleTOC()">Výpočetní strom</a>
+    <a href="#kap3-3" class="sub" onclick="toggleTOC()">Matové vzory</a>
+    <a href="#kap3-4" class="sub" onclick="toggleTOC()">Oběti</a>
+    <a href="#kap4" class="chapter" onclick="toggleTOC()">4. Strategie</a>
+    <a href="#kap4-1" class="sub" onclick="toggleTOC()">Pěšcová struktura</a>
+    <a href="#kap4-2" class="sub" onclick="toggleTOC()">Karpovův systém</a>
+    <a href="#kap4-3" class="sub" onclick="toggleTOC()">Carlsenova profylaxe</a>
+    <a href="#kap4-4" class="sub" onclick="toggleTOC()">Dobré vs. špatné figury</a>
+    <a href="#kap5" class="chapter" onclick="toggleTOC()">5. Střední hra</a>
+    <a href="#kap5-1" class="sub" onclick="toggleTOC()">Kasparovův útok</a>
+    <a href="#kap5-2" class="sub" onclick="toggleTOC()">Kramnikova obrana</a>
+    <a href="#kap6" class="chapter" onclick="toggleTOC()">6. Koncovka</a>
+    <a href="#kap6-1" class="sub" onclick="toggleTOC()">Základní maty</a>
+    <a href="#kap6-2" class="sub" onclick="toggleTOC()">Pěšcové koncovky</a>
+    <a href="#kap6-3" class="sub" onclick="toggleTOC()">Věžové koncovky</a>
+    <a href="#kap7" class="chapter" onclick="toggleTOC()">7. Psychologie</a>
+    <a href="#kap8" class="chapter" onclick="toggleTOC()">8. Tréninkový plán</a>
+    <a href="#kap9" class="chapter" onclick="toggleTOC()">9. Zásady mistrů</a>
+    <a href="#kap10" class="chapter" onclick="toggleTOC()">10. Rychlý start</a>
+  </div>
+</div>
+
+<!-- COVER -->
+<section class="cover" id="top">
+  <div class="cover-pieces fade-in">♚ ♛ ♜ ♝ ♞ ♟</div>
+  <h1 class="fade-in">Šachová<br>Bible</h1>
+  <div class="cover-line fade-in"></div>
+  <p class="cover-subtitle fade-in">Kompletní průvodce od začátečníka po velmistra</p>
+  <div class="cover-masters fade-in">
+    Kasparov · Carlsen · Fischer<br>
+    Tal · Capablanca · Botvinnik<br>
+    Karpov · Alekhine
+  </div>
+</section>
+
+<div class="content">
+
+<!-- ============ PŘEDMLUVA ============ -->
+<section class="chapter" id="predmluva">
+  <div class="chapter-number">Předmluva</div>
+  <div class="chapter-title">Proč tato bible existuje</div>
+  <div class="chapter-divider"></div>
+
+  <div class="quote">
+    <div class="quote-text">„Každý velmistr byl jednou začátečníkem."</div>
+    <div class="quote-author">— Irving Chernev</div>
+  </div>
+
+  <p>Tato kniha není další teoretický manuál. Je to kondenzané know-how největších šachistů všech dob — přetavené do jednoho praktického systému.</p>
+  <p>Cíl je jednoduchý: dostat tě z jakékoliv úrovně na úroveň, kde dokážeš hrát s porozuměním, intuicí a smrtelnou přesností.</p>
+  <p>Filosofie stojí na třech pilířích:</p>
+
+  <ul class="list numbered">
+    <li><strong>Vzorce před pravidly</strong> — uč se rozpoznávat pozice, ne memorovat tahy.</li>
+    <li><strong>Aktivní trénink</strong> — každou hodinu teorie doprovod dvě hodiny praxe.</li>
+    <li><strong>Efektivita</strong> — 80 % výsledků přijde z 20 % znalostí. Těch správných 20 %.</li>
+  </ul>
+</section>
+
+<div class="section-divider">♚ ♛ ♜</div>
+
+<!-- ============ KAPITOLA 1 ============ -->
+<section class="chapter" id="kap1">
+  <div class="chapter-number">Kapitola 1</div>
+  <div class="chapter-title">Základy</div>
+  <div class="chapter-subtitle">Fundament velmistra</div>
+  <div class="chapter-divider"></div>
+
+  <div class="quote">
+    <div class="quote-text">„Šachy jsou 99 % taktika."</div>
+    <div class="quote-author">— Richard Teichmann</div>
+  </div>
+
+  <h3 id="kap1-1">Relativní hodnota figur</h3>
+  <p>Každý začátečník zná jak se figury pohybují. Ale velmistři vidí něco jiného — vidí sílu, potenciál a dynamiku.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Figura</th><th>Hodnota</th><th>Skutečná hodnota (kontext)</th></tr></thead>
+      <tbody>
+        <tr><td>Pěšec ♟</td><td>1</td><td>Na 7. řadě = 3–4 (hrozí proměna)</td></tr>
+        <tr><td>Jezdec ♞</td><td>3</td><td>V uzavřené pozici = 4+ (přeskakuje)</td></tr>
+        <tr><td>Střelec ♝</td><td>3</td><td>V otevřené pozici = 3.5–4 (diagonály)</td></tr>
+        <tr><td>Věž ♜</td><td>5</td><td>Na otevřeném sloupci = 6+ (dominance)</td></tr>
+        <tr><td>Dáma ♛</td><td>9</td><td>Nekrytá dáma = riziko (příliš cenná)</td></tr>
+        <tr><td>Král ♚</td><td>∞</td><td>V koncovce = 4 (aktivní bojovník)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip">
+    <div class="tip-header">♚ Capablancovo pravidlo</div>
+    <div class="tip-body">Nikdy se neptej „kam můžu táhnout?" ale „kam patří moje figury?" Každá figura má ideální pole — tvým úkolem je ho najít.</div>
+  </div>
+
+  <h4>Pár střelců vs. pár jezdců</h4>
+  <p>Pár střelců je objektivně silnější v otevřených pozicích. Fischer to považoval za půl pěšce výhody. V uzavřených pozicích s fixovanými pěšci však jezdci dominují — dokážou operovat na obou barvách polí.</p>
+
+  <h3 id="kap1-2">Kontrola centra</h3>
+
+  <div class="quote">
+    <div class="quote-text">„Ten, kdo kontroluje centrum, kontroluje hru."</div>
+    <div class="quote-author">— Siegbert Tarrasch</div>
+  </div>
+
+  <p>Centrum šachovnice (pole e4, d4, e5, d5) je strategický Střed země. Kdo ho drží, diktuje tempo.</p>
+
+  <h4>Tři způsoby kontroly centra</h4>
+  <ul class="list numbered">
+    <li><strong>Přímá okupace:</strong> Pěšci na e4/d4 — klasický přístup. Fischerův favorit.</li>
+    <li><strong>Hypermoderní kontrola:</strong> Figury míří na centrum z dálky (fianchetto střelců, jezdci na f3/c3). Rého styl.</li>
+    <li><strong>Dynamická kontrola:</strong> Podkopávání soupeřova centra (c5 proti d4, f5 proti e4). Carlsenův pragmatický přístup.</li>
+  </ul>
+
+  <div class="tip">
+    <div class="tip-header">♚ Kasparovova analýza</div>
+    <div class="tip-body">Pokud máš silné centrum, nedovol soupeři ho podkopat. Pokud nemáš centrum, okamžitě pracuj na jeho zničení u soupeře. Pasivita v centru = pomalá smrt.</div>
+  </div>
+
+  <h3 id="kap1-3">Vývoj figur: Tempo je život</h3>
+
+  <div class="quote">
+    <div class="quote-text">„Každý tah, který nevyvíjí figuru, je potenciálně ztracený tah."</div>
+    <div class="quote-author">— Morphy</div>
+  </div>
+
+  <ul class="list">
+    <li><strong>Jezdci před střelci</strong> — jezdci mají jasná ideální pole (f3/c3), střelci čekají na jasnou diagonálu.</li>
+    <li><strong>Netaší stejnou figurou dvakrát</strong> — pokud tě k tomu nenutí bezprostřední hrozba.</li>
+    <li><strong>Dáma ven až poslední</strong> — příliš brzy venku = cíl pro soupeřův vývoj s tempem.</li>
+    <li><strong>Rošáda do 10. tahu</strong> — král v centru = katastrofa. Bezpečnost krále je priorita č. 1.</li>
+    <li><strong>Spojuj věže</strong> — jakmile jsou spojené, vývoj je kompletní. Toto je tvůj benchmark.</li>
+  </ul>
+
+  <h3 id="kap1-4">Bezpečnost krále</h3>
+  <p>Botvinnikův princip: „Bezpečnost krále je první povinnost. Všechno ostatní je sekundární."</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Slabina</th><th>Proč je nebezpečná</th><th>Řešení</th></tr></thead>
+      <tbody>
+        <tr><td>Pěšec h6/g6 bez potřeby</td><td>Vytváří „háček" pro oběť</td><td>Tahni h6/g6 jen když musíš</td></tr>
+        <tr><td>Chybějící pěšec f</td><td>Otevřená diagonála na krále</td><td>Drž strukturu kompaktní</td></tr>
+        <tr><td>Střelec mimo kříd.</td><td>Chybí klíčový obránce</td><td>Vždy zvaž náhradu obránce</td></tr>
+        <tr><td>Žádná lehká figura u krále</td><td>Nic neblokuje útočné linie</td><td>Jezdec na f3/f6 je životně důležitý</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="section-divider">♞ ♝ ♜</div>
+
+<!-- ============ KAPITOLA 2 ============ -->
+<section class="chapter" id="kap2">
+  <div class="chapter-number">Kapitola 2</div>
+  <div class="chapter-title">Zahájení</div>
+  <div class="chapter-subtitle">Prvních 15 tahů</div>
+  <div class="chapter-divider"></div>
+
+  <div class="quote">
+    <div class="quote-text">„Špatné zahájení můžeš zachránit dobrou střední hrou. Špatnou střední hru nemůže zachránit nic."</div>
+    <div class="quote-author">— Anatoly Karpov</div>
+  </div>
+
+  <h3 id="kap2-1">Výběr repertoáru</h3>
+  <p>Nepotřebuješ znát 50 zahájení. Potřebuješ 2–3, které rozumíš do hloubky.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Systém</th><th>Charakter</th><th>Ideál pro styl</th></tr></thead>
+      <tbody>
+        <tr><td>1.e4</td><td>Ostro, takticky, otevřené hry</td><td>Fischer, Tal, Kasparov</td></tr>
+        <tr><td>1.d4</td><td>Poziční, strategické, pomalejší</td><td>Karpov, Carlsen, Kramnik</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip">
+    <div class="tip-header">♚ Fischerův přístup</div>
+    <div class="tip-body">Fischer hrál skoro vždycky 1.e4 a říkal: „Nejlepší tah podle testu." Ale jeho síla nebyla v zahájení — bylo to jeho absolutní porozumění pozici, která z toho vzniká.</div>
+  </div>
+
+  <h4>Doporučený minimální repertoár</h4>
+  <p><strong>Pro bílého (s 1.e4):</strong></p>
+  <ul class="list">
+    <li><strong>Proti 1...e5:</strong> Italská hra nebo Španělská hra. Italka je intuitivnější pro začátečníky.</li>
+    <li><strong>Proti Sicilské (1...c5):</strong> Open Sicilian (2.Jf3 3.d4) — mustné znalosti. Nebo Alapin (2.c3).</li>
+    <li><strong>Proti Francouzské (1...e6):</strong> 3.e5 (Advance) je přímočařejší.</li>
+    <li><strong>Proti Caro-Kann (1...c6):</strong> Advance varianta (3.e5) — solidní volba.</li>
+  </ul>
+  <p><strong>Pro černého:</strong></p>
+  <ul class="list">
+    <li><strong>Proti 1.e4:</strong> Sicilská (1...c5) pro ambiciózní, nebo 1...e5 pro solidní základ.</li>
+    <li><strong>Proti 1.d4:</strong> Dámský gambit (1...d5) pro soliditu, Nimzo/Královsko-Indická pro dynamiku.</li>
+  </ul>
+
+  <h3 id="kap2-2">Principy zahájení</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Princip</th><th>Vysvětlení</th><th>Příklad</th></tr></thead>
+      <tbody>
+        <tr><td>Kontroluj centrum</td><td>Každý tah by měl směřovat k centru</td><td>1.e4 e5 2.Jf3</td></tr>
+        <tr><td>Vyvíjej s tempem</td><td>Rozvoj + hrozba zároveň</td><td>Sc4 míří na f7</td></tr>
+        <tr><td>Nepohybuj pěšci na křídle</td><td>Centrální pěšci první</td><td>Nehrát a4/h4 bez důvodu</td></tr>
+        <tr><td>Hledej profylakci</td><td>Co soupeř chce? Zabraň to</td><td>Karpovův přístup</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="kap2-3">5 pastí, které musíš znát</h3>
+  <ul class="list numbered">
+    <li><strong>Scholarův mat:</strong> 1.e4 e5 2.Sc4 Jc6 3.Dh5 Jf6?? 4.Dxf7# — Obrana: 3...g6.</li>
+    <li><strong>Legálův mat:</strong> Oběť dámy za mat jezdců a střelců.</li>
+    <li><strong>Past ve Philidorově obraně:</strong> 1.e4 e5 2.Jf3 d6 3.d4 Sg4?? — tlak na f7.</li>
+    <li><strong>Fried Liver Attack:</strong> 1.e4 e5 2.Jf3 Jc6 3.Sc4 Jf6 4.Jg5! — oběť jezdce za ničující útok.</li>
+    <li><strong>Elefántí past:</strong> Dávej pozor na diagonálu na krále v otevřených hrách.</li>
+  </ul>
+</section>
+
+<div class="section-divider">♛ ♚ ♝</div>
+
+<!-- ============ KAPITOLA 3 ============ -->
+<section class="chapter" id="kap3">
+  <div class="chapter-number">Kapitola 3</div>
+  <div class="chapter-title">Taktika</div>
+  <div class="chapter-subtitle">Meč šachového boje</div>
+  <div class="chapter-divider"></div>
+
+  <div class="quote">
+    <div class="quote-text">„Kombinace je duše šachů."</div>
+    <div class="quote-author">— Alexander Alekhine</div>
+  </div>
+
+  <h3 id="kap3-1">Základní taktické motivy</h3>
+  <p>Taktika je schopnost vidět nucené sekvence tahů. Každý taktický motiv je jako „trik z pentestu" — musíš ho znát, abys ho rozpoznal a použil.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Motiv</th><th>Popis</th><th>Klíč</th></tr></thead>
+      <tbody>
+        <tr><td>Vidlička</td><td>Jedna figura atakuje dvě+ soupeřových</td><td>Jezdec/pěšec míří na dvě cenné figury</td></tr>
+        <tr><td>Napíchnutí</td><td>Figura nemůže odejít, krývá cennější</td><td>Střelec/věž míří přes figuru na krále</td></tr>
+        <tr><td>Nahrázka</td><td>Cennější musí uhnout, odkryje menší</td><td>Opak pinu — cennější vpředu</td></tr>
+        <tr><td>Odkrytý útok</td><td>Pohybem odkryješ útok jiné figury</td><td>Pohyb se šachem/hrozbou</td></tr>
+        <tr><td>Odlákání</td><td>Přinutíš figuru opustit klíčové pole</td><td>Obránce je přetížený</td></tr>
+        <tr><td>Přetížení</td><td>Figura má víc úkolů než zvládne</td><td>Server s příliš many requesty</td></tr>
+        <tr><td>Mezitah</td><td>Výměnu přerušíš silnějším tahem</td><td>Místo očekávaného braní — šach!</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip">
+    <div class="tip-header">♚ Talův princip</div>
+    <div class="tip-body">Taktika se neumí vymyslet — umí se vidět. Řeš denně 10–20 taktických úloh. Za měsíc uvidíš motivy, které jsi dřív přehlížel. Za rok budeš vidět 3 tahy dopředu automaticky.</div>
+  </div>
+
+  <h3 id="kap3-2">Výpočetní strom (Kotovova metoda)</h3>
+  <ul class="list numbered">
+    <li><strong>Kandiduj tahy:</strong> Najdi 2–4 nejlepší kandidující tahy.</li>
+    <li><strong>Nucenost:</strong> Šach > braní > hrozba. Vždy začni nucenými tahy.</li>
+    <li><strong>Počítej po větvích:</strong> Jednu větev dokonči, pak přejdi na další. NEVRAŤ SE doprostřed.</li>
+    <li><strong>Vizualizuj:</strong> V hlavě drž konečnou pozici každé větve. Porovnej konce, ne začátky.</li>
+    <li><strong>Rozhodni:</strong> Vyber větev s nejlepší konečnou pozicí.</li>
+  </ul>
+
+  <h3 id="kap3-3">Matové vzory</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Vzor</th><th>Popis</th><th>Typická pozice</th></tr></thead>
+      <tbody>
+        <tr><td>Zadní mat</td><td>Věž/dáma na poslední řadě</td><td>Král uvnitř pěšců bez únikového pole</td></tr>
+        <tr><td>Udušený mat</td><td>Jezdec matuje, král zablokovaný</td><td>Jezdec na f7/f2 po oběti dámy</td></tr>
+        <tr><td>Anastasiův mat</td><td>Věž + jezdec spolupracují</td><td>Jezdec odstřihne úniková pole</td></tr>
+        <tr><td>Arabský mat</td><td>Věž + jezdec v rohu</td><td>Král v rohu, jezdec krývá</td></tr>
+        <tr><td>Epauletový mat</td><td>Dáma matuje, věže blokují</td><td>Král na kraji s věžemi po stranách</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="kap3-4">Oběti: Umění kalkulovaného rizika</h3>
+  <div class="quote">
+    <div class="quote-text">„Obětíš jen to, co tvoje pozice nezíská zpět."</div>
+    <div class="quote-author">— Mikhail Tal</div>
+  </div>
+
+  <ul class="list numbered">
+    <li><strong>Oběť pro čas (tempo):</strong> Dáš pěšce, získáš 2–3 tahy vývoje.</li>
+    <li><strong>Oběť pro strukturu:</strong> Zničíš soupeřovu pěšcovou strukturu před králem.</li>
+    <li><strong>Oběť pro iniciativu:</strong> Soupeř se musí bránit, ty diktujéš.</li>
+    <li><strong>Poziční oběť:</strong> Trvalá kompenzace — soupeř má materiál, ty máš hru.</li>
+  </ul>
+
+  <div class="tip">
+    <div class="tip-header">♚ Kdy obětovat?</div>
+    <div class="tip-body">Zeptej se: Co získám? Pokud odpověď je „iniciativu, čas, nebo trvalou slabinu u soupeře" a NEDOKÁŽEŠ najít jasné vyvrácení — obětuj.</div>
+  </div>
+</section>
+
+<div class="section-divider">♜ ♞ ♟</div>
+
+<!-- ============ KAPITOLA 4 ============ -->
+<section class="chapter" id="kap4">
+  <div class="chapter-number">Kapitola 4</div>
+  <div class="chapter-title">Strategie</div>
+  <div class="chapter-subtitle">Poziční porozumění</div>
+  <div class="chapter-divider"></div>
+
+  <div class="quote">
+    <div class="quote-text">„Strategie vyžaduje přemýšlení, taktika vyžaduje pozornost."</div>
+    <div class="quote-author">— Max Euwe</div>
+  </div>
+
+  <h3 id="kap4-1">Pěšcová struktura: Kostra pozice</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Struktura</th><th>Charakteristika</th><th>Plán</th></tr></thead>
+      <tbody>
+        <tr><td>Izolovaný d-pěšec</td><td>Pěšec d4 bez sousedních</td><td>Útoč dokud žiješ, při výměnách slabne</td></tr>
+        <tr><td>Pěšcový řetěz</td><td>Diagonální řetěz d4-e5-f4</td><td>Útoč na straně řetězu</td></tr>
+        <tr><td>Zdvojené pěšce</td><td>Dva pěšci na jednom sloupci</td><td>Slabost v koncovce</td></tr>
+        <tr><td>Pěšcová většina</td><td>Více pěšců na křídle</td><td>Vytvoř průrazného pěšce</td></tr>
+        <tr><td>Zavřené centrum</td><td>Pěšci se blokují</td><td>Flank útok na křídle</td></tr>
+        <tr><td>Otevřené centrum</td><td>Málo centrálních pěšců</td><td>Figury rozhodují, aktivita je klíč</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="kap4-2">Karpovův plánovací systém</h3>
+  <div class="quote">
+    <div class="quote-text">„Plán nemusí být dobrý. Hlavně musí existovat."</div>
+    <div class="quote-author">— Savielly Tartakower</div>
+  </div>
+
+  <ul class="list numbered">
+    <li><strong>Identifikuj slabiny soupeře:</strong> Slabé pěšce, slabá pole, patné figury.</li>
+    <li><strong>Zafixuj slabinu:</strong> Zabraň soupeři ji opravit.</li>
+    <li><strong>Nahromaď tlak:</strong> Všechny figury směřuj na slabinu.</li>
+    <li><strong>Přepni terč:</strong> Když soupeř brání jednu slabinu, útoč na druhou.</li>
+    <li><strong>Dobíjej:</strong> Opakuj dokud se obrana nezhroutí.</li>
+  </ul>
+
+  <div class="tip">
+    <div class="tip-header">♚ Karpovova analogie</div>
+    <div class="tip-body">Představ si šachovou partii jako obléhání hradu. Nehráš se na zdi. Obklíčíš, odstřihneš zásobování a počkáš až se zhroutí zevnitř.</div>
+  </div>
+
+  <h3 id="kap4-3">Carlsenova profylaxe</h3>
+  <p>Carlsen není nejlepší v taktice ani v teorii. Je nejlepší v tom, že NIKDY nedá soupeři šanci. Před každým tahem se zeptej:</p>
+  <ul class="list">
+    <li><strong>Co soupeř chce hrát?</strong> (Identifikuj jeho plán)</li>
+    <li><strong>Můžu to zabránit a zároveň zlepšit svou pozici?</strong> (Ideální tah)</li>
+    <li><strong>Jaký je můj nejhorší scénář?</strong> (Eliminace rizika)</li>
+  </ul>
+
+  <h3 id="kap4-4">Dobré vs. špatné figury</h3>
+  <ul class="list">
+    <li><strong>Aktivuj své nejhorší figury</strong> — nejhorší figura určuje sílu tvé pozice.</li>
+    <li><strong>Vyměň soupeřovy nejlepší figury</strong> — odstraníš jeho sílu.</li>
+    <li><strong>Špatný střelec = střelec blokovaný vlastními pěšci</strong> — buď pěšce přesuň, nebo střelce aktivuj přes jiný plec.</li>
+  </ul>
+
+  <p><strong>Převaha v prostoru:</strong> Víc prostoru = víc možností. Je to jako mít širší útočnou plochu — čím víc vstupních bodů máš, tím těžší je obrana. Když máš víc prostoru: nevyměňuj figury! Soupeř se dušíí. Když máš méně: vyměňuj a hledej průlom.</p>
+</section>
+
+<div class="section-divider">♛ ♝ ♞</div>
+
+<!-- ============ KAPITOLA 5 ============ -->
+<section class="chapter" id="kap5">
+  <div class="chapter-number">Kapitola 5</div>
+  <div class="chapter-title">Střední hra</div>
+  <div class="chapter-subtitle">Bojiště</div>
+  <div class="chapter-divider"></div>
+
+  <div class="quote">
+    <div class="quote-text">„V střední hře se rozhodují partie."</div>
+    <div class="quote-author">— Garry Kasparov</div>
+  </div>
+
+  <h3 id="kap5-1">Kasparovův útok</h3>
+  <ul class="list numbered">
+    <li><strong>Příprava:</strong> Nashromáždi figury na útočném křídle. Zatím se nebij.</li>
+    <li><strong>Průlom:</strong> Pěšcový nápor nebo oběť otevřou linie.</li>
+    <li><strong>Exekuce:</strong> Po otevřené linii vtrhnout těžkými figurami.</li>
+  </ul>
+
+  <h4>Kdy útočit?</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Signál k útoku</th><th>Proč</th></tr></thead>
+      <tbody>
+        <tr><td>Soupeřův král v centru</td><td>Útoč okamžitě, otevři centrum</td></tr>
+        <tr><td>Máš víc figur na křídle</td><td>Lokální převaha = útočný potenciál</td></tr>
+        <tr><td>Soupeřův král nemá obránce</td><td>Osamocený král = cíl</td></tr>
+        <tr><td>Pěšcová páka je k dispozici</td><td>f4-f5, g4-g5 otevírají linii</td></tr>
+        <tr><td>Soupeř je pasivní na druhém křídle</td><td>Nemůže přesunout obranu včas</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="kap5-2">Kramnikova obrana</h3>
+  <ul class="list">
+    <li><strong>Nepanaikař:</strong> Pod tlakem hraj nejpřirozenější tahy.</li>
+    <li><strong>Vyměňuj útočné figury:</strong> Každá výměna snižuje útočný potenciál.</li>
+    <li><strong>Protiakce v centru:</strong> Nejlepší obrana na křídle je často průlom v centru.</li>
+    <li><strong>Aktivní obrana:</strong> Branění s protihrozbami je 10x silnější než pasivní krytí.</li>
+  </ul>
+</section>
+
+<div class="section-divider">♜ ♚ ♟</div>
+
+<!-- ============ KAPITOLA 6 ============ -->
+<section class="chapter" id="kap6">
+  <div class="chapter-number">Kapitola 6</div>
+  <div class="chapter-title">Koncovka</div>
+  <div class="chapter-subtitle">Kde se partie vyhrávají</div>
+  <div class="chapter-divider"></div>
+
+  <div class="quote">
+    <div class="quote-text">„V koncovce se ukazuje, kdo opravdu rozumí šachům."</div>
+    <div class="quote-author">— José Raúl Capablanca</div>
+  </div>
+
+  <h3 id="kap6-1">Základní matové koncovky</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Koncovka</th><th>Metoda</th><th>Tahů</th></tr></thead>
+      <tbody>
+        <tr><td>K+D vs K</td><td>Centralizace krále, dáma žene na kraj</td><td>≤10</td></tr>
+        <tr><td>K+V vs K</td><td>Odsekování věží, král tlačí</td><td>≤20</td></tr>
+        <tr><td>K+2S vs K</td><td>Oba střelci spolupracují</td><td>≤20</td></tr>
+        <tr><td>K+S+J vs K</td><td>W-manévr, král do rohu barvy střelce</td><td>≤33</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip">
+    <div class="tip-header">♚ Capablancova rada</div>
+    <div class="tip-body">Začni studium šachů koncovkou, ne zahájením. Kdo rozumí koncovce, rozumí, kam partie směřuje. Kdo rozumí zahájení ale ne koncovce, je jako stavař bez střechy.</div>
+  </div>
+
+  <h3 id="kap6-2">Pěšcové koncovky</h3>
+  <ul class="list">
+    <li><strong>Opozice:</strong> Dva králové naproti sobě s lichým počtem polí. Kdo NEMÁ tah, prohrává.</li>
+    <li><strong>Klíčová pole:</strong> Každý pěšec má pole, na která pokud se král dostane, pěšec projíde.</li>
+    <li><strong>Pravidlo čtverce:</strong> Pokud král vstoupí do čtverce pěšce, chytí ho. Nemusíš počítat — stačí se podívat.</li>
+    <li><strong>Průrazný pěšec:</strong> Pěšec bez soupeřova pěšce na jeho sloupci = zlato v koncovce.</li>
+    <li><strong>Král musí být PŘED pěšcem,</strong> ne za ním.</li>
+  </ul>
+
+  <h3 id="kap6-3">Věžové koncovky</h3>
+  <p>Nejběžnější typ — asi 50 % všech koncovek.</p>
+  <ul class="list numbered">
+    <li><strong>Věž patří za průrazného pěšce</strong> — ať vlastního nebo soupeřova.</li>
+    <li><strong>Lucenova pozice:</strong> Věž + pěšec na 7. řadě vyhrává — musíš znát stavbu mostu.</li>
+    <li><strong>Philidorova pozice:</strong> Obrana: věž na 6. řadě, čeká, pak šachuje zezadu.</li>
+    <li><strong>Aktivita věže > materiál:</strong> Často lepší obětovat pěšce za aktivní věž.</li>
+  </ul>
+</section>
+
+<div class="section-divider">♝ ♞ ♛</div>
+
+<!-- ============ KAPITOLA 7 ============ -->
+<section class="chapter" id="kap7">
+  <div class="chapter-number">Kapitola 7</div>
+  <div class="chapter-title">Psychologie</div>
+  <div class="chapter-subtitle">Hra v hlavě</div>
+  <div class="chapter-divider"></div>
+
+  <div class="quote">
+    <div class="quote-text">„Každá partie je psychologický souboj."</div>
+    <div class="quote-author">— Garry Kasparov</div>
+  </div>
+
+  <h3>Botvinnikův ledový klid</h3>
+  <ul class="list">
+    <li><strong>Nikdy nereaguj emocionálně</strong> — překvapení je signál, že jsi něco přehlédl. Analyzuj, nereaguj.</li>
+    <li><strong>Po prohrané partii: analyzuj, ne lituj.</strong> Každá prohra je lekce.</li>
+    <li><strong>Trénuj za ztížených podmínek.</strong> Botvinnik při přípravě pouštěl nahlas rádio.</li>
+    <li><strong>Měj rutinu před partií.</strong> Spánek, jídlo, rozehřátí — profesionální přístup.</li>
+  </ul>
+
+  <h3>Časový management</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Fáze</th><th>% času</th><th>Proč</th></tr></thead>
+      <tbody>
+        <tr><td>Zahájení (1–15)</td><td>15–20 %</td><td>Většinu znáš z přípravy</td></tr>
+        <tr><td>Střední hra (15–30)</td><td>50–60 %</td><td>Kritická rozhodnutí</td></tr>
+        <tr><td>Koncovka (30+)</td><td>20–30 %</td><td>Technika + finesy</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip">
+    <div class="tip-header">♚ Fischerovo pravidlo</div>
+    <div class="tip-body">Pokud máš jasný tah — zahraj ho rychle. Šetři čas na kritické momenty. Fischer dokázal hrát prvních 20 tahů za 5 minut a mít hodinu na zbylek.</div>
+  </div>
+
+  <h3>Proti silnějším soupeřům</h3>
+  <p><strong>Talův přístup:</strong> Komplikuj. Jednoduchá pozice = jeho výhoda. Komplikovaná pozice = šance pro obě strany. Vyhýbej se symetrickým pozicím, nehraj „solidně", hraj svůj styl.</p>
+
+  <h3>Proti slabším soupeřům</h3>
+  <p><strong>Karpovův přístup:</strong> Zjednoduš. Vyřaď dámy, přejdi do technické koncovky. Slabší hráč chybuje v klidu, ne v chaosu.</p>
+</section>
+
+<div class="section-divider">♚ ♟ ♜</div>
+
+<!-- ============ KAPITOLA 8 ============ -->
+<section class="chapter" id="kap8">
+  <div class="chapter-number">Kapitola 8</div>
+  <div class="chapter-title">Tréninkový plán</div>
+  <div class="chapter-subtitle">Od nuly k 2000+ ELO</div>
+  <div class="chapter-divider"></div>
+
+  <h3>Denní trénink</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Aktivita</th><th>Čas</th><th>Kdy</th><th>Nástroj</th></tr></thead>
+      <tbody>
+        <tr><td>Taktické úlohy</td><td>20–30 min</td><td>Každý den</td><td>Lichess puzzles</td></tr>
+        <tr><td>Hrát partie (rapid)</td><td>1–2 partie</td><td>Každý den</td><td>Lichess / Chess.com</td></tr>
+        <tr><td>Analýza vlastních partií</td><td>20–30 min</td><td>Po každé partii</td><td>Vlastní hlava + engine</td></tr>
+        <tr><td>Studium koncovek</td><td>15–20 min</td><td>3–4× týdně</td><td>Dvořeckého knihy</td></tr>
+        <tr><td>Studium zahájení</td><td>15–20 min</td><td>2–3× týdně</td><td>Chessable</td></tr>
+        <tr><td>Studium mistr. partií</td><td>20–30 min</td><td>2–3× týdně</td><td>Kasparovovy partie</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Progrese dle ELO</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ELO</th><th>Fokus</th><th>Co přidat</th></tr></thead>
+      <tbody>
+        <tr><td>0–800</td><td>Základní tahy, mat 1–2 tahy</td><td>100 % taktika + základní maty</td></tr>
+        <tr><td>800–1200</td><td>Taktické motivy, vývoj, centrum</td><td>Principy zahájení + koncovky</td></tr>
+        <tr><td>1200–1600</td><td>Plánování, pěšcová struktura</td><td>Studium partií mistrů</td></tr>
+        <tr><td>1600–2000</td><td>Hluboká teorie, poziční oběti</td><td>Analýza s enginem</td></tr>
+        <tr><td>2000+</td><td>Psychologie, time management</td><td>Trenér + turnajová praxe</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip">
+    <div class="tip-header">♚ Klíč k růstu</div>
+    <div class="tip-body">Nejrychleji rosteš, když analyzuješ vlastní partie BEZ enginu nejdřív. Najdi své chyby sám, pak zapni engine na kontrolu. Toto buduje šachové myšlení, ne závislost na počítači.</div>
+  </div>
+
+  <h3>Doporučené zdroje</h3>
+  <h4>Knihy</h4>
+  <ul class="list numbered">
+    <li><strong>„My System" — Nimzowitsch:</strong> Bible poziční hry. Povinná četba.</li>
+    <li><strong>„Dvořeckého koncovky":</strong> Nejlepší kniha o koncovkách vůbec.</li>
+    <li><strong>„My Great Predecessors" — Kasparov:</strong> Partie nejlepších s Kasparovovou analýzou.</li>
+    <li><strong>„Silman's Complete Endgame Course":</strong> Koncovky rozdělené dle ELO.</li>
+    <li><strong>„The Art of Attack" — Vukovíć:</strong> Jak útočit na krále.</li>
+    <li><strong>„100 Endgames You Must Know" — de la Villa:</strong> Praktické koncovky.</li>
+  </ul>
+  <h4>Online nástroje</h4>
+  <ul class="list">
+    <li><strong>Lichess.org:</strong> Zdarma, open-source, puzzles, analýza, databaze. Nejlepší free platforma.</li>
+    <li><strong>Chess.com:</strong> Větší komunita, lekce, puzzles. Premium stojí za to.</li>
+    <li><strong>Chessable:</strong> Spaced repetition pro zahájení a koncovky.</li>
+    <li><strong>ChessBase:</strong> Profesionální databáze partií.</li>
+  </ul>
+</section>
+
+<div class="section-divider">♛ ♜ ♝</div>
+
+<!-- ============ KAPITOLA 9 ============ -->
+<section class="chapter" id="kap9">
+  <div class="chapter-number">Kapitola 9</div>
+  <div class="chapter-title">Zásady mistrů</div>
+  <div class="chapter-subtitle">Kvůli čemu tato bible existuje</div>
+  <div class="chapter-divider"></div>
+
+  <h3>Kasparov — Dravý ležák</h3>
+  <ul class="list">
+    <li><strong>„Příprava je všechno."</strong> Kdo je lépe připraven, vyhrává.</li>
+    <li><strong>„Každý tah musí mít účel."</strong> Žádné čekání, žádné „uvidím".</li>
+    <li><strong>„Iniciativa je vše."</strong> Kdo diktuje, ten vyhrává.</li>
+  </ul>
+
+  <h3>Carlsen — Univerzální pragmatik</h3>
+  <ul class="list">
+    <li><strong>„Nejlepší tah je ten, který soupeři dělá nejvíc problémů."</strong> Ne vždy objektivně nejlepší, ale prakticky nejnepříjemnější.</li>
+    <li><strong>„Nikdy nevzdej partii."</strong> Carlsen vyhrál stovky partií z horších pozic.</li>
+    <li><strong>„Koncovka rozhoduje."</strong> Proto ji zná nejlépe na světě.</li>
+  </ul>
+
+  <h3>Fischer — Dokonalost bez kompromisu</h3>
+  <ul class="list">
+    <li><strong>„E4 — nejlepší tah podle testu."</strong> Jednoduché, přímé, efektivní.</li>
+    <li><strong>„Taktika musí být přesná."</strong> Každá kombinace vypočítána do konce.</li>
+    <li><strong>„Pár střelců je poklad."</strong> Fischer ukázal světu sílu střelců.</li>
+  </ul>
+
+  <h3>Tal — Čaroděj z Rigy</h3>
+  <ul class="list">
+    <li><strong>„Když nevíš, jestli oběť funguje — zahraj ji."</strong> Praktické šance > objektivní hodnocení.</li>
+    <li><strong>„Komplikace jsou přítel hráče s fantazií."</strong> V komplikacích chybuje každý. Ale intuice rozhoduje.</li>
+    <li><strong>„Iniciativa se neplatí pěšci — platí se energií."</strong> Oběti jsou investice.</li>
+  </ul>
+
+  <h3>Capablanca — Elegance jednoduchosti</h3>
+  <ul class="list">
+    <li><strong>„Zjednoduš když máš výhodu."</strong> Složitost je nepřítel jistoty.</li>
+    <li><strong>„Koncovky dřív než zahájení."</strong> Studuj co přijde naposled.</li>
+    <li><strong>„Krása je v efektivitě."</strong> Nejkrásnější tah řeší víc problémů zároveň.</li>
+  </ul>
+
+  <h3>Karpov — Poziční had</h3>
+  <ul class="list">
+    <li><strong>„Profilaxe je 50 % šachů."</strong> Většina partií se nevyhrává útokem, ale tím, že soupeři nic nedovolíš.</li>
+    <li><strong>„Každý pěšec je potenciální slabina."</strong> Každý posunutý pěšec vytváří slabost.</li>
+    <li><strong>„Teprve až nemá co bránit, útočíš."</strong> Nejdřív zadusíš, pak dorazíš.</li>
+  </ul>
+</section>
+
+<div class="section-divider">♚ ♛ ♜ ♝ ♞ ♟</div>
+
+<!-- ============ KAPITOLA 10 ============ -->
+<section class="chapter" id="kap10">
+  <div class="chapter-number">Kapitola 10</div>
+  <div class="chapter-title">Rychlý start</div>
+  <div class="chapter-subtitle">Okamžité zlepšení</div>
+  <div class="chapter-divider"></div>
+
+  <div class="quote">
+    <div class="quote-text">„Stačí přestat dělat špatné tahy a začneš vyhrávat."</div>
+    <div class="quote-author">— Robert James Fischer</div>
+  </div>
+
+  <h3>Checklist před KAŽDÝM tahem</h3>
+  <p>Tohle si nalep na monitor:</p>
+  <ul class="list numbered">
+    <li><strong>Co soupeř hrozí?</strong> (Zkontroluj šachy, braní, hrozby)</li>
+    <li><strong>Jsou všechny moje figury bezpečné?</strong> (Nekryté figury = taktické hrozby)</li>
+    <li><strong>Je můj tah nucenější než jiný?</strong> (Existuje šach, braní nebo větší hrozba?)</li>
+    <li><strong>Zlepšuje můj tah mou pozici?</strong> (Každý tah by měl mít účel)</li>
+    <li><strong>Nechávám někde díru?</strong> (Blunder check!)</li>
+  </ul>
+
+  <div class="tip">
+    <div class="tip-header">♚ Blunder Eliminator</div>
+    <div class="tip-body">80 % partií pod 1600 ELO se rozhodne hrubými chybami. Pokud přestaneš ztrácet figury zadarmo, tvé ELO vyskáče o 200–300 bodů OKAMŽITĚ.</div>
+  </div>
+
+  <h3>Top 10 pravidel pro okamžité zlepšení</h3>
+  <ul class="list numbered">
+    <li><strong>Vždy zkontroluj soupeřův poslední tah.</strong> Proč ho zahrál? Co hrozí?</li>
+    <li><strong>Nehraj první tah, který tě napadne.</strong> Najdi minimálně 2 kandidáty.</li>
+    <li><strong>Pěšci nemohou couvat.</strong> Každý pěšcový tah je trvalý.</li>
+    <li><strong>Jezdec na kraji = špatný jezdec.</strong> Jezdci patří do centra.</li>
+    <li><strong>Nikdy nevyměňuj aktivní figuru za pasivní.</strong></li>
+    <li><strong>Otevírej linie pro své věže.</strong> Věž bez sloupce = mrtvá figura.</li>
+    <li><strong>Neposunuj pěšce před rošovaným králem.</strong> Každý posun = slabina.</li>
+    <li><strong>Ne každý šach je dobrý.</strong> Šachuj jen když z toho profituješ.</li>
+    <li><strong>V koncovce král patří do centra.</strong> Okamžitě centralizuj.</li>
+    <li><strong>Analyzuj každou partii.</strong> Bez analýzy se neučíš — jen opakuješ chyby.</li>
+  </ul>
+</section>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-pieces">♚ ♛ ♜ ♝ ♞ ♟</div>
+  <div class="footer-cta">A teď jdi a hraj.</div>
+  <p>Šachová Bible · Kompilace 2026</p>
+</div>
+
+</div><!-- /content -->
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// TOC toggle
+function toggleTOC() {
+  document.getElementById('tocDrawer').classList.toggle('open');
+  document.getElementById('tocOverlay').classList.toggle('open');
+}
+
+// Progress bar
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+
+  // Back to top button
+  const btn = document.getElementById('backTop');
+  if (h.scrollTop > 600) btn.classList.add('visible');
+  else btn.classList.remove('visible');
+}, { passive: true });
+</script>
+
+</body>
+</html>
